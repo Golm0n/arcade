@@ -1220,11 +1220,11 @@ function initDisco(el){
   rafId = requestAnimationFrame(loop);
 
   function keydown(e){
-    const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right'};
+    const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', z:'up', s:'down', q:'left', d:'right'};
     if(map[e.key]){ e.preventDefault(); keys[map[e.key]] = true; }
   }
   function keyup(e){
-    const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right'};
+    const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', z:'up', s:'down', q:'left', d:'right'};
     if(map[e.key]){ keys[map[e.key]] = false; }
   }
   document.addEventListener('keydown', keydown);
@@ -1243,7 +1243,7 @@ function initDisco(el){
   function render(){
     if(!started){
       el.innerHTML = `
-        <p class="center" style="color:#333;">Glisse en douceur jusqu'à la couleur annoncée avant la fin du temps. Flèches / WASD, ou maintiens les boutons ci-dessous.</p>
+        <p class="center" style="color:#333;">Glisse en douceur jusqu'à la couleur annoncée avant la fin du temps. Flèches / ZQSD, ou maintiens les boutons ci-dessous.</p>
         <div class="center" style="margin:20px 0;"><button class="btn" id="disco-start">Démarrer</button></div>
         ${best ? `<div class="score-line center">Meilleur score : manche ${best}</div>` : ''}
       `;
