@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'Arcade</title>
+<link rel="icon" type="image/png" href="asset/favicon.png">
+<style>
+  :root{
+    --paper:#fbf3df;
+    --panel:#f3e6bd;
+    --panel-light:#fffaf0;
+    --panel-dark:#b79a52;
+    --ink:#241a3d;
+    --ink-soft:#4a3b63;
+    --navy:#1e3f6b;
+    --purple:#5c2d91;
+    --purple-light:#e3d1f5;
+    --accent:#d9591c;
+    --accent-light:#f8d4b0;
+    --teal:#0e7a68;
+    --teal-light:#c9ede3;
+    --gold:#c9860f;
+    --gold-light:#f8e2a6;
+    --red:#c23a24;
+    --link:#1a4d8f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:#2b1854;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 28px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,0.14) 0 2px, transparent 2px 28px),
+      radial-gradient(rgba(255,214,120,0.1) 1.5px, transparent 2px);
+    background-size: auto, auto, 26px 26px;
+    color:var(--ink);
+    font-family:Verdana, Geneva, Arial, sans-serif;
+    min-height:100vh;
+    padding:18px 12px 40px;
+    font-size:14px;
+  }
+  .display{font-family:Georgia, 'Times New Roman', serif; letter-spacing:.2px;}
+
+  @keyframes softpulse{ 0%,100%{opacity:1;} 50%{opacity:.55;} }
+  .pulse{animation:softpulse 2.2s ease-in-out infinite;}
+  @keyframes coinspin{ 0%{transform:rotateY(0deg) scale(1);} 50%{transform:rotateY(180deg) scale(0.85);} 100%{transform:rotateY(360deg) scale(1);} }
+  .coin-spin{animation:coinspin .5s linear infinite;}
+
+  .color-strip{
+    max-width:920px;
+    margin:0 auto;
+    height:6px;
+    background:repeating-linear-gradient(90deg, var(--accent) 0 24px, var(--gold) 24px 48px, var(--teal) 48px 72px, var(--purple) 72px 96px);
+    border-left:3px solid var(--ink);
+    border-right:3px solid var(--ink);
+  }
+
+  .double-rule{
+    max-width:920px;
+    margin:16px auto;
+    height:5px;
+    border-top:2px solid var(--panel-dark);
+    border-bottom:1px solid var(--panel-dark);
+  }
+
+  /* HEADER */
+  .marquee-band{
+    max-width:920px;
+    margin:0 auto;
+    background:linear-gradient(90deg, var(--purple), var(--navy));
+    color:var(--gold-light);
+    font-family:'Courier New', monospace;
+    font-size:12px;
+    padding:5px 0;
+    border:1px solid var(--ink);
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .marquee-band marquee{flex:1; min-width:0;}
+  .malice-btn{
+    flex:0 0 auto;
+    margin:0 8px 0 0;
+    background:linear-gradient(180deg, var(--purple-light) 0%, var(--purple) 100%);
+    color:#fff;
+    border:1px solid var(--gold-light);
+    border-radius:3px;
+    padding:3px 10px;
+    font-family:'Courier New', monospace;
+    font-weight:bold;
+    font-size:11px;
+    letter-spacing:.3px;
+    cursor:pointer;
+    white-space:nowrap;
+    box-shadow:1px 1px 0 rgba(0,0,0,0.4);
+  }
+  .malice-btn:hover{background:linear-gradient(180deg, #fff2cf 0%, var(--gold) 100%); color:#3a2600;}
+  .malice-btn:active{box-shadow:none; transform:translateY(1px);}
+
+  /* MALICE MODAL */
+  .malice-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(20,10,35,0.72);
+    z-index:50;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .malice-overlay.open{display:flex;}
+  .malice-card{
+    background:var(--panel);
+    border:3px outset var(--panel);
+    box-shadow:5px 5px 0 rgba(0,0,0,0.4);
+    padding:16px;
+    max-width:340px;
+    width:100%;
+    text-align:center;
+    position:relative;
+  }
+  @keyframes malicepop{ 0%{transform:scale(.85); opacity:0;} 100%{transform:scale(1); opacity:1;} }
+  .malice-card{animation:malicepop .18s ease-out 1;}
+  .malice-card .stars-row{margin-bottom:6px;}
+  .malice-frame{
+    background:var(--panel-light);
+    border:2px solid var(--ink);
+    border-radius:5px;
+    padding:8px;
+    box-shadow:1px 1px 0 rgba(0,0,0,0.2) inset;
+  }
+  .malice-frame img{
+    display:block;
+    width:100%;
+    height:auto;
+    border:2px solid var(--navy);
+    border-radius:3px;
+    background:#fff;
+  }
+  .malice-plaque{
+    margin-top:10px;
+    font-family:'Courier New', monospace;
+    font-weight:bold;
+    font-size:13px;
+    color:var(--navy);
+    background:var(--gold-light);
+    border:1px solid var(--ink);
+    padding:4px 8px;
+    display:inline-block;
+  }
+  .malice-close{
+    margin-top:14px;
+  }
+  .marquee{
+    max-width:920px;
+    margin:0 auto;
+    text-align:center;
+    padding:20px 16px 18px;
+    background:var(--panel);
+    border-left:3px solid var(--ink);
+    border-right:3px solid var(--ink);
+    box-shadow:3px 3px 0 rgba(0,0,0,0.35);
+    position:relative;
+  }
+  .marquee h1{
+    font-size:clamp(22px, 5vw, 34px);
+    margin:0 0 8px;
+    color:var(--purple);
+    text-shadow:1px 1px 0 rgba(255,255,255,0.6);
+    position:relative;
+  }
+  .marquee p{
+    margin:4px 0 0;
+    color:var(--ink-soft);
+    font-size:13.5px;
+    font-style:italic;
+  }
+  .stars-row{letter-spacing:6px; font-size:12px; color:var(--panel-dark);}
+
+  .legend{
+    max-width:920px;
+    margin:14px auto 18px;
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    flex-wrap:wrap;
+    font-size:12.5px;
+    font-weight:bold;
+    background:var(--panel);
+    border:2px inset var(--panel);
+    padding:7px 10px;
+    color:var(--ink-soft);
+  }
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block; border:1px solid var(--ink);}
+  .dot.skill{background:var(--teal);}
+  .dot.chance{background:var(--gold);}
+  .dot.enigme{background:var(--purple);}
+
+  /* MENU GRID */
+  #menu{
+    max-width:920px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(190px, 1fr));
+    gap:20px 16px;
+  }
+  .cab{
+    --shell-l:#cfc6a8;
+    --shell-d:#8f8560;
+    background:linear-gradient(155deg, var(--shell-l) 0%, var(--shell-d) 100%);
+    border:2px solid var(--ink);
+    border-radius:10px 10px 5px 5px;
+    padding:10px 9px 8px;
+    cursor:pointer;
+    text-align:left;
+    color:var(--ink);
+    font-family:inherit;
+    position:relative;
+    box-shadow:3px 4px 0 rgba(0,0,0,0.35);
+    transition:transform .12s ease, box-shadow .12s ease;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    min-height:190px;
+  }
+  .cab:hover{
+    transform:translateY(-3px);
+    box-shadow:4px 7px 0 rgba(0,0,0,0.35);
+  }
+  .cab:active{ transform:translateY(0px); box-shadow:2px 2px 0 rgba(0,0,0,0.35); }
+  .cab:focus-visible{outline:2px dashed var(--accent); outline-offset:2px;}
+  .cab:has(.cab-tag.skill){ --shell-l:#5fc2ab; --shell-d:#0e5346; }
+  .cab:has(.cab-tag.chance){ --shell-l:#eec46b; --shell-d:#8a610f; }
+  .cab:has(.cab-tag.enigme){ --shell-l:#b98be0; --shell-d:#432069; }
+
+  .cab-grip{
+    display:flex;
+    gap:3px;
+    padding:0 4px;
+    margin-bottom:1px;
+  }
+  .cab-grip span{
+    flex:1;
+    height:3px;
+    background:rgba(0,0,0,0.25);
+    border-radius:2px;
+  }
+  .cab-id{
+    position:absolute; top:-9px; right:-6px;
+    font-family:'Courier New', monospace;
+    font-weight:bold;
+    font-size:10px;
+    color:var(--panel-light);
+    background:var(--navy);
+    border:1px solid var(--ink);
+    padding:2px 6px;
+    z-index:2;
+  }
+  .cab-label{
+    background:var(--panel-light);
+    border:2px solid var(--ink);
+    border-radius:5px;
+    padding:8px 8px 7px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:5px;
+    flex:1;
+    box-shadow:1px 1px 0 rgba(0,0,0,0.2) inset;
+  }
+  .cab-icon-img{
+    width:46px;
+    height:46px;
+    object-fit:contain;
+    image-rendering:auto;
+  }
+  .cab-title{font-weight:bold; font-size:14px; color:var(--navy); text-align:center; line-height:1.25;}
+  .cab-desc{font-size:11px; color:var(--ink-soft); line-height:1.35; text-align:center;}
+  .cab-tag{
+    font-size:9.5px;
+    padding:2px 8px;
+    font-weight:bold;
+    border:1px solid var(--ink);
+    letter-spacing:.3px;
+    margin-top:auto;
+  }
+  .cab-tag.skill{background:var(--teal); color:#fff;}
+  .cab-tag.chance{background:var(--gold); color:#3a2600;}
+  .cab-tag.enigme{background:var(--purple); color:#fff;}
+  .cab-pins{
+    display:flex;
+    justify-content:center;
+    gap:3px;
+    padding-top:6px;
+  }
+  .cab-pins span{
+    width:4px;
+    height:8px;
+    background:linear-gradient(180deg, #f4d675, #b8860b);
+    border-radius:0 0 2px 2px;
+    border:1px solid rgba(0,0,0,0.4);
+  }
+  .badge-new{
+    position:absolute; top:-10px; left:-8px;
+    background:var(--accent);
+    color:#fff;
+    font-size:9.5px;
+    font-weight:bold;
+    padding:2px 6px;
+    border:1px solid var(--ink);
+    z-index:2;
+  }
+
+  /* STAGE */
+  #stage{
+    max-width:640px;
+    margin:0 auto;
+    background:var(--panel);
+    border:3px outset var(--panel);
+    box-shadow:4px 4px 0 rgba(0,0,0,0.22);
+    padding:20px;
+  }
+  .stage-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+    gap:12px;
+    border-bottom:2px solid var(--navy);
+    padding-bottom:10px;
+  }
+  .stage-title{font-weight:bold; font-size:18px; display:flex; align-items:center; gap:10px; color:var(--navy);}
+  .back-btn{
+    background:var(--panel);
+    border:2px outset var(--panel);
+    color:var(--ink);
+    padding:7px 14px;
+    cursor:pointer;
+    font-family:inherit;
+    font-weight:bold;
+    font-size:12.5px;
+  }
+  .back-btn:active{border-style:inset;}
+
+  #game-content{min-height:200px;}
+
+  /* Shared game UI bits */
+  .btn{
+    background:linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
+    color:#3a2600;
+    border:2px outset var(--gold-light);
+    padding:9px 18px;
+    font-weight:bold;
+    font-family:inherit;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .btn:hover{background:linear-gradient(180deg, #fff2cf 0%, var(--gold) 100%);}
+  .btn:active{border-style:inset;}
+  .btn.secondary{background:linear-gradient(180deg, var(--teal-light), var(--teal)); color:#fff;}
+  .btn.pink{background:linear-gradient(180deg, var(--purple-light), var(--purple)); color:#fff;}
+  .btn:disabled{opacity:0.45; cursor:not-allowed;}
+
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .center{text-align:center;}
+  .big{font-size:38px; text-align:center; margin:14px 0;}
+  .score-line{color:var(--ink-soft); font-size:12.5px; margin-top:10px; font-weight:bold;}
+  input[type=text], input[type=number]{
+    background:var(--panel-light);
+    border:2px inset var(--panel);
+    color:var(--ink);
+    padding:9px 10px;
+    font-family:inherit;
+    font-size:14px;
+    width:100%;
+  }
+  input:focus{outline:2px dashed var(--accent);}
+
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:280px; margin:16px auto;}
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:340px; margin:16px auto;}
+  .cell{
+    aspect-ratio:1;
+    background:var(--panel-light);
+    border:2px outset var(--panel-light);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .cell:hover{background:#fff;}
+  .cell:active{border-style:inset;}
+
+  .feedback{
+    text-align:center;
+    font-weight:bold;
+    min-height:24px;
+    margin:8px 0;
+  }
+  .feedback.win{color:var(--teal);}
+  .feedback.lose{color:var(--red);}
+  .feedback.neutral{color:var(--navy);}
+
+  /* LCD hit counter */
+  .footer-box{
+    max-width:920px;
+    margin:24px auto 0;
+    background:var(--panel);
+    border:2px inset var(--panel);
+    padding:13px;
+    text-align:center;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+  .lcd{
+    display:inline-block;
+    background:#0e1a0e;
+    color:#3fdc6a;
+    font-family:'Courier New', monospace;
+    font-weight:bold;
+    letter-spacing:3px;
+    padding:5px 10px;
+    border:2px inset #333;
+    margin:6px 0;
+  }
+
+  @media (max-width:500px){
+    #stage{padding:14px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="marquee-band">
+  <marquee behavior="scroll" direction="left" scrollamount="3">Petites pauses, parties rapides — 16 bornes d'arcade à explorer. Un FPGA est une puce électronique entièrement reconfigurable, que l'on peut imaginer comme un ensemble de blocs logiques vierges interconnectés par un réseau de câbles modulables. Contrairement à un processeur classique (CPU) qui exécute les instructions une par une à la manière d'un cuisinier suivant une recette, ou à une puce spécialisée (ASIC) dont le circuit est gravé définitivement en usine pour une seule tâche ultra-rapide, le FPGA vous permet d'adapter et de recréer l'architecture matérielle elle-même selon vos besoins. Sa plus grande force réside dans sa capacité à traiter une multitude d'opérations en parallèle avec un temps de réponse quasi instantané, tout en offrant la flexibilité de corriger des bugs ou de mettre à jour le composant à distance sans avoir à remplacer physiquement la puce. Dans l'écosystème FPGA, AMD (Xilinx) Vivado et Intel (Altera) Quartus Prime sont les deux logiciels concurrents incontournables qui permettent de traduire votre code (VHDL/Verilog) en connexions physiques configurant la puce. Le choix entre les deux dépend entièrement du composant matériel utilisé : Vivado est conçu exclusivement pour l'architecture des FPGA AMD/Xilinx (comme les familles Artix, Spartan ou Zynq) et brille par la puissance de son intégration de blocs logiques et ses outils avancés pour l'intelligence artificielle, tandis que Quartus Prime est dédié aux puces Intel/Altera (comme les séries Cyclone ou Stratix) et est souvent salué pour son interface plus accessible et son efficacité d'optimisation sur les cartes d'apprentissage universitaires. Il existe aussi Lattice, une solution low-power et low cost plus adapté aux maker.</marquee>
+  <button class="malice-btn" onclick="openMalice()" title="Voir Malice">Bouton</button>
+</div>
+<div class="color-strip"></div>
+
+<div class="malice-overlay" id="malice-overlay" onclick="if(event.target===this) closeMalice()">
+  <div class="malice-card">
+    <div class="stars-row">· · · · · · · · · · · ·</div>
+    <div class="malice-frame">
+      <img src="asset/Mr_Malice.png" alt="Malice, le chat." onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'Photo introuvable (asset/Mr_Malice.png)',style:'padding:30px 10px;color:var(--ink-soft);font-size:12px;'}))">
+    </div>
+    <div class="malice-plaque">★ Malice ★</div>
+    <div>
+      <button class="btn secondary malice-close" onclick="closeMalice()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="marquee" style="position:relative;">
+  <img src="asset/hiboo.gif" alt="Le hibou de la salle d'arcade" title="Hou hou !"
+       style="position:absolute; top:-14px; right:-6px; width:58px; height:58px; transform:rotate(8deg);"
+       onerror="this.style.display='none'">
+  <div class="stars-row">· · · · · · · · · · · ·</div>
+  <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
+    <img src="asset/mascot.png" alt="Mascotte de la salle d'arcade" style="width:64px; height:64px;" onerror="this.style.display='none'">
+    <h1 class="display">L'Arcade</h1>
+    <img src="asset/mascot.png" alt="Mascotte de la salle d'arcade" style="width:64px; height:64px; transform:scaleX(-1);" onerror="this.style.display='none'">
+  </div>
+  <p>16 bornes, 16 façons de tuer le temps.</p>
+</div>
+<div class="color-strip"></div>
+
+<div class="double-rule"></div>
+
+<div class="legend">
+  <span><i class="dot skill"></i> Adresse</span>
+  <span><i class="dot chance"></i> Chance</span>
+  <span><i class="dot enigme"></i> Énigme</span>
+</div>
+
+<div id="menu"></div>
+
+<div class="footer-box" style="position:relative;">
+  <img src="asset/hiboo.gif" alt="Le hibou de la salle d'arcade" title="Toujours là !"
+       style="position:absolute; top:-20px; left:6px; width:44px; height:44px; transform:rotate(-8deg) scaleX(-1);"
+       onerror="this.style.display='none'">
+  <div>Vous êtes le visiteur numéro</div>
+  <div class="lcd" id="hit-counter">003942</div>
+  <div>Optimisé pour un vieil écran, un vieux navigateur, et cinq minutes à tuer.</div>
+  <div class="pulse" style="margin-top:6px;">Mise à jour récente</div>
+</div>
+
+<div id="stage" style="display:none;">
+  <div class="stage-head">
+    <div class="stage-title" id="stage-title"></div>
+    <button class="back-btn" onclick="backToMenu()">&lt;&lt; Retour aux bornes</button>
+  </div>
+  <div id="game-content"></div>
+</div>
+
+<script>
+function openMalice(){
+  document.getElementById('malice-overlay').classList.add('open');
+}
+function closeMalice(){
+  document.getElementById('malice-overlay').classList.remove('open');
+}
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape') closeMalice();
+});
+
+const ASSETS = {
+  rps: 'asset/rps.png',
+  memoire: 'asset/memoire.png',
+  reflexes: 'asset/reflex.png',
+  d20: 'asset/d20.png',
+  calcul: 'asset/calcul.png',
+  simon: 'asset/simon.png',
+  lights: 'asset/lights.png',
+  coin: 'asset/coin.png',
+  disco: 'asset/disco.png',
+  taupe: 'asset/taupe.png',
+  de: 'asset/de.png',
+  taquin: 'asset/taquin.png',
+  flow: 'asset/flow.png',
+  colorsort: 'asset/colorsort.png',
+  bomber: 'asset/bomberman.png',
+  airace: 'asset/tunnel.png',
+  mascot: 'asset/mascot.png',
+  hiboo: 'asset/hiboo.gif',
+  favicon: 'asset/favicon.png',
+  discoCharacter: 'asset/disco-character.png',
+  coinF: 'asset/coinF.png',
+  coinP: 'asset/coinP.png',
+};
+
+/* Fake hit counter increments each visit for flavour */
+(function(){
+  const el = document.getElementById('hit-counter');
+  const n = rand2(3900, 4200);
+  el.textContent = String(n).padStart(6,'0');
+  function rand2(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+})();
+
+/* ============ ROUTER ============ */
+let activeCleanup = null;
+
+const GAMES = [
+  {id:'rps', num:'01', icon:'✊✋✌️', title:'Pierre-Feuille-Ciseaux', desc:'Bats la machine en 3 coups.', tag:'chance', init: initRPS},
+  {id:'memoire', num:'02', icon:'🃏', title:'Mémoire Éclair', desc:'6 paires, un aperçu de 2s, puis ça se corse.', tag:'skill', init: initMemoire},
+  {id:'reflexes', num:'03', icon:'⚡', title:'Réflexes', desc:'Clique dès que ça passe au vert.', tag:'skill', init: initReflexes},
+  {id:'d20', num:'04', icon:'🎲', title:'D20', desc:'Lance un dé à 20 faces, gare aux 1 et aux 20.', tag:'chance', init: initD20},
+  {id:'calcul', num:'05', icon:'🧮', title:'Calcul Éclair', desc:'Enchaîne les calculs en 30 secondes.', tag:'skill', init: initCalcul},
+  {id:'simon', num:'06', icon:'🎹', title:'Simon', desc:'Mémorise et reproduis la séquence.', tag:'skill', init: initSimon},
+  {id:'lights', num:'07', icon:'💡', title:'Éteins Tout', desc:'Un puzzle de lumières, remets tout dans le noir.', tag:'enigme', init: initLightsOut, badge:'NEW!'},
+  {id:'coin', num:'08', icon:'🪙', title:'Pile ou Face', desc:'Devine et enchaîne une série gagnante.', tag:'chance', init: initCoin},
+  {id:'disco', num:'09', icon:'🕺', title:'Disco Sol', desc:'Glisse en douceur jusqu\'à la bonne couleur.', tag:'skill', init: initDisco, badge:'NEW!'},
+  {id:'bomber', num:'10', icon:'💣', title:'Bomber Ultimate', desc:'Pose des bombes, récolte des bonus, élimine tes adversaires (IA ou en ligne). S\'ouvre dans un nouvel onglet (jeu plus lourd que les autres).', tag:'skill', external:'bomber-arena.html', badge:'NEW!'},
+  {id:'taupe', num:'11', icon:'🔨', title:'Clique-les-Toutes', desc:'Chasse les cibles pendant 15 secondes.', tag:'skill', init: initTaupe},
+  {id:'de', num:'12', icon:'🎲', title:'Dé Chanceux', desc:'Prédis le résultat du lancer.', tag:'chance', init: initDe},
+  {id:'taquin', num:'13', icon:'🔢', title:'Taquin', desc:'Le classique puzzle coulissant 15 cases.', tag:'enigme', init: initTaquin, badge:'NEW!'},
+  {id:'flow', num:'14', icon:'🔗', title:'Relie-Couleurs', desc:'Connecte les points de même couleur sans croiser les tracés.', tag:'enigme', init: initFlow, badge:'NEW!'},
+  {id:'colorsort', num:'15', icon:'🧪', title:'Trie-Couleurs', desc:'Verse et regroupe chaque couleur dans sa propre éprouvette.', tag:'enigme', init: initColorSort, badge:'NEW!'},
+  {id:'airace', num:'16', icon:'🛩️', title:'Airace: Tunnel', desc:'Pilote un chasseur dans un tunnel 3D sans fin. S\'ouvre dans un nouvel onglet (jeu plus lourd que les autres).', tag:'skill', external:'airace_tunnel.html', badge:'NEW!'},
+];
+
+const tagLabel = {skill:'Adresse', chance:'Chance', enigme:'Énigme'};
+
+function renderMenu(){
+  const menu = document.getElementById('menu');
+  menu.innerHTML = GAMES.map(g => `
+    <button class="cab" onclick="${g.external ? `openExternalGame('${g.external}')` : `showGame('${g.id}')`}">
+      ${g.badge ? `<span class="badge-new pulse">${g.badge}</span>` : ''}
+      <span class="cab-id">N°${g.num}</span>
+      <div class="cab-grip"><span></span><span></span><span></span><span></span></div>
+      <div class="cab-label">
+        <img class="cab-icon-img" src="${ASSETS[g.id] || ''}" alt="${g.title}" onerror="this.style.display='none'">
+        <span class="cab-title">${g.title}</span>
+        <span class="cab-desc">${g.desc}</span>
+        <span class="cab-tag ${g.tag}">${tagLabel[g.tag]}</span>
+      </div>
+      <div class="cab-pins"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </button>
+  `).join('');
+}
+
+// Certains jeux (trop lourds/complexes pour tenir dans le gabarit "init(el)"
+// des autres bornes) vivent dans leur propre fichier .html dédié, à côté de
+// celui-ci — on les ouvre dans un nouvel onglet plutôt que de les charger
+// dans la zone #stage.
+function openExternalGame(path){
+  window.open(path, '_blank');
+}
+
+
+function showGame(id){
+  const game = GAMES.find(g => g.id === id);
+  if(!game) return;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('stage').style.display = 'block';
+  document.getElementById('stage-title').innerHTML = `${game.icon} ${game.title}`;
+  const content = document.getElementById('game-content');
+  content.innerHTML = '';
+  if(typeof activeCleanup === 'function') { activeCleanup(); activeCleanup = null; }
+  activeCleanup = game.init(content) || null;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function backToMenu(){
+  if(typeof activeCleanup === 'function') { activeCleanup(); activeCleanup = null; }
+  document.getElementById('stage').style.display = 'none';
+  document.getElementById('menu').style.display = 'grid';
+}
+
+renderMenu();
+
+/* ============ UTIL ============ */
+function rand(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr){ return arr[rand(0, arr.length - 1)]; }
+
+/* ============ 1. PIERRE FEUILLE CISEAUX ============ */
+function initRPS(el){
+  let score = {win:0, lose:0, draw:0};
+  const choices = [{k:'pierre', e:'✊'}, {k:'feuille', e:'✋'}, {k:'ciseaux', e:'✌️'}];
+  el.innerHTML = `
+    <p class="center" style="color:var(--ink-soft)">Choisis ton coup :</p>
+    <div class="row center" style="justify-content:center;">
+      ${choices.map(c => `<button class="btn" style="font-size:26px; padding:14px 20px;" data-k="${c.k}">${c.e}</button>`).join('')}
+    </div>
+    <div class="big" id="rps-versus">🤖 vs 🧑</div>
+    <div class="feedback neutral" id="rps-feedback">Fais ton choix pour commencer.</div>
+    <div class="score-line center" id="rps-score">Victoires: 0 · Défaites: 0 · Égalités: 0</div>
+  `;
+  el.querySelectorAll('[data-k]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const player = btn.dataset.k;
+      const cpu = pick(choices).k;
+      const pe = choices.find(c => c.k === player).e;
+      const ce = choices.find(c => c.k === cpu).e;
+      document.getElementById('rps-versus').textContent = `🧑 ${pe}  vs  ${ce} 🤖`;
+      const fb = document.getElementById('rps-feedback');
+      let result;
+      if(player === cpu){ result = 'draw'; fb.textContent = 'Égalité !'; fb.className = 'feedback neutral'; }
+      else if(
+        (player==='pierre' && cpu==='ciseaux') ||
+        (player==='feuille' && cpu==='pierre') ||
+        (player==='ciseaux' && cpu==='feuille')
+      ){ result='win'; fb.textContent = 'Tu gagnes !'; fb.className='feedback win'; }
+      else { result='lose'; fb.textContent = 'Tu perds !'; fb.className='feedback lose'; }
+      score[result]++;
+      document.getElementById('rps-score').textContent = `Victoires: ${score.win} · Défaites: ${score.lose} · Égalités: ${score.draw}`;
+    });
+  });
+}
+
+/* ============ 2. MEMOIRE ============ */
+function initMemoire(el){
+  const emojis = ['🍕','🎈','🚀','🐙','🍩','🎧'];
+  const PAIRS = emojis.length;
+  let cards, first, lock, moves, matched, previewing, seconds, timerId, finished;
+
+  function shuffleArr(a){
+    for(let i=a.length-1;i>0;i--){ const j=rand(0,i); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+
+  function setup(){
+    cards = shuffleArr([...emojis, ...emojis].map((e,i) => ({id:i, e, flipped:true, matched:false})));
+    first = null; lock = true; moves = 0; matched = 0; seconds = 0; finished = false;
+    previewing = true;
+    clearInterval(timerId);
+    render();
+    timerId = setInterval(() => { if(!finished){ seconds++; render(); } }, 1000);
+    setTimeout(() => {
+      cards.forEach(c => c.flipped = false);
+      previewing = false;
+      lock = false;
+      render();
+    }, 2000);
+  }
+
+  function render(){
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">${previewing ? 'Mémorise vite, les cartes se retournent...' : `Trouve les ${PAIRS} paires.`}</p>
+      <div class="grid4" id="mem-grid" style="max-width:360px;"></div>
+      <div class="score-line center">Coups : ${moves} · Paires : ${matched}/${PAIRS} · Temps : ${seconds}s</div>
+      ${finished ? `<p class="feedback win center">Bravo, ${PAIRS} paires en ${moves} coups et ${seconds}s !</p><div class="center"><button class="btn secondary" id="mem-again">Rejouer</button></div>` : ''}
+    `;
+    const grid = document.getElementById('mem-grid');
+    cards.forEach(c => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.style.fontSize = '20px';
+      cell.textContent = (c.flipped || c.matched) ? c.e : '❔';
+      if(!c.matched && !previewing){
+        cell.addEventListener('click', () => onFlip(c.id));
+      }
+      grid.appendChild(cell);
+    });
+    if(finished){
+      document.getElementById('mem-again').addEventListener('click', setup);
+    }
+  }
+
+  function onFlip(id){
+    if(lock || finished) return;
+    const c = cards.find(x => x.id === id);
+    if(c.flipped || c.matched) return;
+    c.flipped = true;
+    render();
+    if(first === null){
+      first = c;
+    } else {
+      moves++;
+      if(first.e === c.e){
+        first.matched = true; c.matched = true;
+        matched++;
+        first = null;
+        if(matched === PAIRS){ finished = true; clearInterval(timerId); }
+        render();
+      } else {
+        lock = true;
+        setTimeout(() => {
+          first.flipped = false; c.flipped = false;
+          first = null; lock = false;
+          render();
+        }, 600);
+      }
+    }
+  }
+
+  setup();
+  return () => clearInterval(timerId);
+}
+
+/* ============ 3. REFLEXES ============ */
+function initReflexes(el){
+  let state = 'idle'; // idle, waiting, ready, tooSoon
+  let timeoutId = null;
+  let startTime = 0;
+  let best = null;
+
+  function render(){
+    let box, msg;
+    if(state === 'idle'){ box = 'var(--panel-light)'; msg = 'Clique pour démarrer'; }
+    else if(state === 'waiting'){ box = '#5a5340'; msg = 'Attends le vert...'; }
+    else if(state === 'ready'){ box = 'var(--teal)'; msg = 'CLIQUE !'; }
+    else if(state === 'tooSoon'){ box = 'var(--red)'; msg = 'Trop tôt ! Réessaie.'; }
+    else if(state === 'result'){ box = 'var(--gold)'; msg = `${lastMs} ms — clique pour rejouer`; }
+
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Clique dès que la zone devient verte.</p>
+      <div id="rx-box" style="background:${box}; height:180px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:700; cursor:pointer; color:#1a1420; font-size:16px; text-align:center; padding:10px;">${msg}</div>
+      <div class="score-line center">${best !== null ? 'Meilleur temps : ' + best + ' ms' : 'Aucun score pour le moment'}</div>
+    `;
+    document.getElementById('rx-box').addEventListener('click', onClick);
+  }
+
+  let lastMs = 0;
+
+  function onClick(){
+    if(state === 'idle' || state === 'tooSoon' || state === 'result'){
+      state = 'waiting';
+      render();
+      const delay = rand(1000, 3000);
+      timeoutId = setTimeout(() => {
+        state = 'ready';
+        startTime = Date.now();
+        render();
+      }, delay);
+    } else if(state === 'waiting'){
+      clearTimeout(timeoutId);
+      state = 'tooSoon';
+      render();
+    } else if(state === 'ready'){
+      lastMs = Date.now() - startTime;
+      if(best === null || lastMs < best) best = lastMs;
+      state = 'result';
+      render();
+    }
+  }
+
+  render();
+  return () => clearTimeout(timeoutId);
+}
+
+/* ============ 4. D20 ============ */
+function initD20(el){
+  let history = [];
+  let rolling = false;
+  let current = null;
+
+  function render(){
+    let display = '🎲';
+    let cls = 'neutral';
+    let msg = 'Lance le dé pour voir ton sort.';
+    if(current !== null && !rolling){
+      display = current;
+      if(current === 20){ cls = 'win'; msg = 'Réussite critique !'; }
+      else if(current === 1){ cls = 'lose'; msg = 'Échec critique...'; }
+      else { cls = 'neutral'; msg = `Tu obtiens ${current}.`; }
+    } else if(rolling){
+      display = '🌀';
+      msg = 'Le dé roule...';
+    }
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Un simple générateur aléatoire de 1 à 20. Aucune prédiction, juste le hasard.</p>
+      <div class="big" style="font-size:${current !== null && !rolling ? '64px' : '50px'}; color:${current===20 ? 'var(--teal)' : (current===1 ? 'var(--purple)' : 'var(--ink)')};">${display}</div>
+      <div class="feedback ${cls} center">${msg}</div>
+      <div class="center"><button class="btn" id="d20-roll" ${rolling ? 'disabled' : ''}>${rolling ? '...' : 'Lancer le D20'}</button></div>
+      <div class="score-line center" style="margin-top:14px;">
+        Historique : ${history.length ? history.map(n => `<span style="display:inline-block; min-width:22px; padding:2px 6px; margin:2px; border-radius:6px; background:var(--panel-light); border:1px solid ${n===20 ? 'var(--teal)' : (n===1 ? 'var(--purple)' : 'var(--panel-dark)')}; color:${n===20 ? 'var(--teal)' : (n===1 ? 'var(--purple)' : 'var(--ink-soft)')};">${n}</span>`).join('') : '—'}
+      </div>
+    `;
+    document.getElementById('d20-roll').addEventListener('click', roll);
+  }
+
+  function roll(){
+    if(rolling) return;
+    rolling = true;
+    render();
+    let ticks = 0;
+    const interval = setInterval(() => {
+      current = rand(1,20);
+      ticks++;
+      document.querySelector('.big').textContent = '🌀';
+      if(ticks >= 10){
+        clearInterval(interval);
+        rolling = false;
+        history.unshift(current);
+        history = history.slice(0, 10);
+        render();
+      }
+    }, 60);
+  }
+
+  render();
+}
+
+/* ============ 5. CALCUL RAPIDE ============ */
+function initCalcul(el){
+  let score = 0;
+  let timeLeft = 30;
+  let a, b, op, answer;
+  let timerId = null;
+  let finished = false;
+
+  function newProblem(){
+    const ops = ['+', '-', '×'];
+    op = pick(ops);
+    if(op === '+'){ a = rand(2,50); b = rand(2,50); answer = a+b; }
+    else if(op === '-'){ a = rand(10,60); b = rand(1,a); answer = a-b; }
+    else { a = rand(2,12); b = rand(2,12); answer = a*b; }
+  }
+
+  function render(){
+    el.innerHTML = `
+      <div class="row" style="justify-content:space-between;">
+        <span class="score-line">Score : ${score}</span>
+        <span class="score-line">⏱ ${timeLeft}s</span>
+      </div>
+      ${finished ? `
+        <p class="feedback win center">Temps écoulé ! Score final : ${score}</p>
+        <div class="center"><button class="btn secondary" id="cal-again">Rejouer</button></div>
+      ` : `
+        <div class="big">${a} ${op} ${b} = ?</div>
+        <div class="row" style="justify-content:center;">
+          <input type="number" id="cal-input" style="max-width:160px;" autofocus>
+          <button class="btn" id="cal-btn">Valider</button>
+        </div>
+      `}
+    `;
+    if(!finished){
+      const btn = document.getElementById('cal-btn');
+      const input = document.getElementById('cal-input');
+      btn.addEventListener('click', checkAnswer);
+      input.addEventListener('keydown', e => { if(e.key === 'Enter') checkAnswer(); });
+      input.focus();
+    } else {
+      document.getElementById('cal-again').addEventListener('click', start);
+    }
+  }
+
+  function checkAnswer(){
+    const input = document.getElementById('cal-input');
+    const val = parseInt(input.value, 10);
+    if(val === answer) score++;
+    newProblem();
+    render();
+  }
+
+  function start(){
+    score = 0; timeLeft = 30; finished = false;
+    newProblem();
+    render();
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      timeLeft--;
+      if(timeLeft <= 0){
+        timeLeft = 0;
+        finished = true;
+        clearInterval(timerId);
+      }
+      render();
+    }, 1000);
+  }
+
+  start();
+  return () => clearInterval(timerId);
+}
+
+/* ============ 6. SIMON ============ */
+function initSimon(el){
+  const colors = [
+    {k:0, name:'red', on:'#ff5d5d'},
+    {k:1, name:'blue', on:'#5d8dff'},
+    {k:2, name:'green', on:'#5dff9c'},
+    {k:3, name:'yellow', on:'#ffe75d'},
+  ];
+  let sequence = [];
+  let playerStep = 0;
+  let level = 0;
+  let playing = false;
+  let over = false;
+
+  function render(msg){
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Regarde, mémorise, reproduis.</p>
+      <div class="grid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px; max-width:220px; margin:16px auto;">
+        ${colors.map(c => `<div class="cell" id="simon-${c.k}" style="height:90px; background:var(--panel-light); font-size:0;"></div>`).join('')}
+      </div>
+      <div class="feedback ${over ? 'lose' : 'neutral'} center">${msg || (playing ? 'Regarde bien...' : 'Clique sur Démarrer')}</div>
+      <div class="score-line center">Niveau : ${level}</div>
+      <div class="center"><button class="btn" id="simon-start" ${playing && !over ? 'disabled' : ''}>${over ? 'Rejouer' : 'Démarrer'}</button></div>
+    `;
+    document.getElementById('simon-start').addEventListener('click', startGame);
+    if(!playing || over){
+      colors.forEach(c => {
+        document.getElementById(`simon-${c.k}`).style.opacity = 0.5;
+      });
+    } else {
+      colors.forEach(c => {
+        const cell = document.getElementById(`simon-${c.k}`);
+        cell.style.opacity = 1;
+        cell.addEventListener('click', () => onPlayerClick(c.k));
+      });
+    }
+  }
+
+  function startGame(){
+    sequence = []; level = 0; playing = true; over = false;
+    nextRound();
+  }
+
+  function nextRound(){
+    sequence.push(rand(0,3));
+    level = sequence.length;
+    playerStep = 0;
+    render('Regarde bien...');
+    playSequence();
+  }
+
+  function playSequence(){
+    let i = 0;
+    const interval = setInterval(() => {
+      if(i > 0){
+        const prevCell = document.getElementById(`simon-${sequence[i-1]}`);
+        if(prevCell) prevCell.style.background = 'var(--panel-light)';
+      }
+      if(i >= sequence.length){
+        clearInterval(interval);
+        render('À toi de jouer !');
+        return;
+      }
+      const cell = document.getElementById(`simon-${sequence[i]}`);
+      if(cell) cell.style.background = colors[sequence[i]].on;
+      i++;
+    }, 600);
+  }
+
+  function onPlayerClick(k){
+    if(!playing || over) return;
+    const cell = document.getElementById(`simon-${k}`);
+    cell.style.background = colors[k].on;
+    setTimeout(() => { cell.style.background = 'var(--panel-light)'; }, 200);
+
+    if(k === sequence[playerStep]){
+      playerStep++;
+      if(playerStep === sequence.length){
+        setTimeout(nextRound, 700);
+      }
+    } else {
+      over = true;
+      playing = false;
+      render(`Perdu ! Tu as atteint le niveau ${level}.`);
+    }
+  }
+
+  render();
+}
+
+/* ============ 7. ETEINS TOUT (Lights Out) ============ */
+function initLightsOut(el){
+  const SIZE = 5;
+  let lights, moves, won;
+
+  function toggle(idx, arr){
+    const r = Math.floor(idx/SIZE), c = idx % SIZE;
+    const neighbors = [idx];
+    if(r > 0) neighbors.push(idx - SIZE);
+    if(r < SIZE-1) neighbors.push(idx + SIZE);
+    if(c > 0) neighbors.push(idx - 1);
+    if(c < SIZE-1) neighbors.push(idx + 1);
+    neighbors.forEach(n => arr[n] = !arr[n]);
+  }
+
+  function scramble(){
+    lights = Array(SIZE*SIZE).fill(false);
+    const movesCount = rand(12, 18);
+    for(let i=0;i<movesCount;i++){ toggle(rand(0, SIZE*SIZE-1), lights); }
+    if(lights.every(v => !v)) scramble();
+  }
+
+  function setup(){ scramble(); moves = 0; won = false; render(); }
+
+  function render(){
+    el.innerHTML = `
+      <p class="center" style="color:#333;">Clique une ampoule pour l'inverser, elle et ses voisines. Éteins-les toutes !</p>
+      <div class="grid" id="lo-grid" style="display:grid; grid-template-columns:repeat(${SIZE},1fr); gap:6px; max-width:270px; margin:16px auto;"></div>
+      <div class="score-line center">Coups : ${moves}</div>
+      ${won ? `<p class="feedback win center">Tout est éteint en ${moves} coups !</p><div class="center"><button class="btn secondary" id="lo-again">Nouveau puzzle</button></div>` : `<div class="center"><button class="btn" id="lo-reset">Nouveau puzzle</button></div>`}
+    `;
+    const grid = document.getElementById('lo-grid');
+    lights.forEach((on, i) => {
+      const cell = document.createElement('div');
+      cell.style.aspectRatio = '1';
+      cell.style.border = '3px outset #fff';
+      cell.style.cursor = won ? 'default' : 'pointer';
+      cell.style.background = on
+        ? 'radial-gradient(circle, #fff9c4, #ffe135 60%, #d4a800)'
+        : 'radial-gradient(circle, #555, #222 70%)';
+      cell.style.boxShadow = on ? '0 0 10px 2px rgba(255,225,53,0.8)' : 'inset 0 0 6px rgba(0,0,0,0.6)';
+      if(!won){
+        cell.addEventListener('click', () => onClick(i));
+      }
+      grid.appendChild(cell);
+    });
+    const resetBtn = document.getElementById('lo-reset') || document.getElementById('lo-again');
+    if(resetBtn) resetBtn.addEventListener('click', setup);
+  }
+
+  function onClick(i){
+    if(won) return;
+    toggle(i, lights);
+    moves++;
+    if(lights.every(v => !v)) won = true;
+    render();
+  }
+
+  setup();
+}
+
+/* ============ 8. PILE OU FACE ============ */
+function initCoin(el){
+  let streak = 0;
+  let best = 0;
+  let flipping = false;
+  let result = null;
+
+  function render(msg, cls){
+    const src = flipping ? ASSETS.coin : (result ? (result === 'pile' ? ASSETS.coinP : ASSETS.coinF) : ASSETS.coin);
+    el.innerHTML = `
+      <img id="coin-face" class="${flipping ? 'coin-spin' : ''}" src="${src}" alt="pièce" style="width:90px; height:90px; display:block; margin:14px auto;">
+      <p class="center" style="color:var(--ink-soft)">Choisis avant de lancer :</p>
+      <div class="row center" style="justify-content:center;">
+        <button class="btn" id="coin-pile" ${flipping ? 'disabled' : ''}>Pile</button>
+        <button class="btn secondary" id="coin-face-btn" ${flipping ? 'disabled' : ''}>Face</button>
+      </div>
+      <div class="feedback ${cls || 'neutral'} center">${msg || 'Fais ton pari.'}</div>
+      <div class="score-line center">Série actuelle : ${streak} · Meilleure série : ${best}</div>
+    `;
+    document.getElementById('coin-pile').addEventListener('click', () => flip('pile'));
+    document.getElementById('coin-face-btn').addEventListener('click', () => flip('face'));
+  }
+
+  function flip(guess){
+    if(flipping) return;
+    flipping = true;
+    render();
+    setTimeout(() => {
+      result = Math.random() < 0.5 ? 'pile' : 'face';
+      flipping = false;
+      if(result === guess){
+        streak++;
+        if(streak > best) best = streak;
+        render(`C'était ${result} ! Bien joué.`, 'win');
+      } else {
+        streak = 0;
+        render(`C'était ${result}. Série remise à zéro.`, 'lose');
+      }
+    }, 600);
+  }
+
+  render();
+}
+
+/* ============ 9. DISCO SOL ============ */
+function initDisco(el){
+  const COLS = 6, ROWS = 6;
+  const PALETTE = [
+    {hex:'#ff5d5d', name:'Rouge'},
+    {hex:'#5d8dff', name:'Bleu'},
+    {hex:'#5dff9c', name:'Vert'},
+    {hex:'#ffe75d', name:'Jaune'},
+    {hex:'#c084fc', name:'Violet'},
+    {hex:'#ff9f4d', name:'Orange'},
+  ];
+  const PATTERNS = ['solid', 'stripes', 'dots', 'cross'];
+  const AREA = 258;
+  const CELL = AREA / COLS;
+  const PLAYER_SIZE = 24;
+  const SPEED = 175; // px/second
+
+  let grid, target, px, py;
+  let keys = {up:false, down:false, left:false, right:false};
+  let round, best, timeLimit, phase, started, over, survivedRound;
+  let phaseStart = 0, roundInitial = 0;
+  let rafId = null;
+  const READY_MS = 900, REVEAL_MS = 700;
+
+  function buildGrid(){
+    return Array.from({length: COLS*ROWS}, () => ({
+      colorIdx: rand(0, PALETTE.length-1),
+      pattern: pick(PATTERNS),
+    }));
+  }
+  function pickTarget(){
+    const present = [...new Set(grid.map(c => c.colorIdx))];
+    return pick(present);
+  }
+  function cellStyle(cell){
+    const color = PALETTE[cell.colorIdx].hex;
+    if(cell.pattern === 'stripes') return `background:${color}; background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 5px, transparent 5px 10px);`;
+    if(cell.pattern === 'dots') return `background:${color}; background-image:radial-gradient(rgba(255,255,255,.45) 2px, transparent 2.6px); background-size:11px 11px;`;
+    if(cell.pattern === 'cross') return `background:${color}; background-image:repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 13px), repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 13px);`;
+    return `background:${color};`;
+  }
+
+  function startGame(){
+    started = true; over = false; round = 0; timeLimit = 2200;
+    if(best === undefined) best = 0;
+    beginRound();
+  }
+
+  function beginRound(){
+    round++;
+    grid = buildGrid();
+    target = pickTarget();
+    px = AREA/2 - PLAYER_SIZE/2; py = AREA/2 - PLAYER_SIZE/2;
+    phase = 'ready';
+    phaseStart = performance.now();
+    render();
+    timeLimit = Math.max(950, timeLimit - 140);
+  }
+
+  function resolveRound(){
+    const col = Math.min(COLS-1, Math.max(0, Math.floor((px + PLAYER_SIZE/2) / CELL)));
+    const row = Math.min(ROWS-1, Math.max(0, Math.floor((py + PLAYER_SIZE/2) / CELL)));
+    const idx = row*COLS + col;
+    survivedRound = grid[idx] && grid[idx].colorIdx === target;
+    phase = 'reveal';
+    phaseStart = performance.now();
+    render();
+  }
+
+  function finishReveal(){
+    if(survivedRound){
+      if(round > best) best = round;
+      beginRound();
+    } else {
+      over = true;
+      if(round - 1 > best) best = round - 1;
+      render();
+    }
+  }
+
+  function loop(ts){
+    rafId = requestAnimationFrame(loop);
+    if(!started || over) return;
+    const elapsed = ts - phaseStart;
+
+    if((phase === 'ready' || phase === 'play')){
+      let dx = 0, dy = 0;
+      if(keys.up) dy -= 1;
+      if(keys.down) dy += 1;
+      if(keys.left) dx -= 1;
+      if(keys.right) dx += 1;
+      if(dx !== 0 && dy !== 0){ dx *= 0.7071; dy *= 0.7071; }
+      const dt = 1/60;
+      px = Math.min(AREA-PLAYER_SIZE, Math.max(0, px + dx*SPEED*dt));
+      py = Math.min(AREA-PLAYER_SIZE, Math.max(0, py + dy*SPEED*dt));
+      const p = document.getElementById('disco-player');
+      if(p){ p.style.left = px+'px'; p.style.top = py+'px'; }
+    }
+
+    if(phase === 'ready' && elapsed >= READY_MS){
+      phase = 'play';
+      phaseStart = ts;
+      roundInitial = timeLimit;
+      render();
+    } else if(phase === 'play'){
+      const pct = Math.max(0, 1 - elapsed / roundInitial);
+      const barL = document.getElementById('disco-bar-l');
+      const barR = document.getElementById('disco-bar-r');
+      if(barL) barL.style.height = (pct*100)+'%';
+      if(barR) barR.style.height = (pct*100)+'%';
+      if(elapsed >= roundInitial){
+        resolveRound();
+      }
+    } else if(phase === 'reveal' && elapsed >= REVEAL_MS){
+      finishReveal();
+    }
+  }
+  rafId = requestAnimationFrame(loop);
+
+  function keydown(e){
+    const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right'};
+    if(map[e.key]){ e.preventDefault(); keys[map[e.key]] = true; }
+  }
+  function keyup(e){
+    const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right'};
+    if(map[e.key]){ keys[map[e.key]] = false; }
+  }
+  document.addEventListener('keydown', keydown);
+  document.addEventListener('keyup', keyup);
+
+  function bindHold(id, dir){
+    const b = document.getElementById(id);
+    if(!b) return;
+    const start = (e) => { e.preventDefault(); keys[dir] = true; };
+    const stop = () => { keys[dir] = false; };
+    b.addEventListener('mousedown', start);
+    b.addEventListener('touchstart', start, {passive:false});
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(evt => b.addEventListener(evt, stop));
+  }
+
+  function render(){
+    if(!started){
+      el.innerHTML = `
+        <p class="center" style="color:#333;">Glisse en douceur jusqu'à la couleur annoncée avant la fin du temps. Flèches / WASD, ou maintiens les boutons ci-dessous.</p>
+        <div class="center" style="margin:20px 0;"><button class="btn" id="disco-start">Démarrer</button></div>
+        ${best ? `<div class="score-line center">Meilleur score : manche ${best}</div>` : ''}
+      `;
+      document.getElementById('disco-start').addEventListener('click', startGame);
+      return;
+    }
+    if(over){
+      el.innerHTML = `
+        <div class="feedback lose center">Perdu à la manche ${round} !</div>
+        <div class="score-line center">Meilleur score : manche ${best}</div>
+        <div class="center" style="margin-top:14px;"><button class="btn secondary" id="disco-again">Rejouer</button></div>
+      `;
+      document.getElementById('disco-again').addEventListener('click', startGame);
+      return;
+    }
+
+    const targetColor = PALETTE[target];
+    const revealed = (phase === 'play' || phase === 'reveal');
+    const barColor = revealed ? targetColor.hex : '#555';
+    const label = revealed ? targetColor.name : '???';
+
+    el.innerHTML = `
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <span class="score-line">Manche : ${round}</span>
+        <span class="score-line">Meilleur : ${best || 0}</span>
+      </div>
+      <div class="center" style="margin:4px 0 10px;">
+        <span style="display:inline-flex; align-items:center; gap:8px; font-weight:bold; font-size:16px; ${!revealed ? 'opacity:.55;' : ''}">
+          Va sur : <span style="display:inline-block; width:16px; height:16px; border:2px solid #000; background:${revealed ? targetColor.hex : '#999'};"></span> ${label}
+        </span>
+      </div>
+      <div style="display:flex; justify-content:center; gap:8px;">
+        <div style="width:16px; height:${AREA}px; background:#222; border:2px inset #666; display:flex; align-items:flex-end; overflow:hidden;">
+          <div id="disco-bar-l" style="width:100%; height:${phase==='play' ? '100%' : '0%'}; background:${barColor}; box-shadow:0 0 10px 2px ${barColor};"></div>
+        </div>
+        <div id="disco-area" style="position:relative; width:${AREA}px; height:${AREA}px; border:3px solid #000; overflow:hidden;"></div>
+        <div style="width:16px; height:${AREA}px; background:#222; border:2px inset #666; display:flex; align-items:flex-end; overflow:hidden;">
+          <div id="disco-bar-r" style="width:100%; height:${phase==='play' ? '100%' : '0%'}; background:${barColor}; box-shadow:0 0 10px 2px ${barColor};"></div>
+        </div>
+      </div>
+      <div class="row center" style="justify-content:center; margin-top:16px;">
+        <div style="display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:4px;">
+          <span></span>
+          <button class="btn" id="disco-up" style="padding:0;">↑</button>
+          <span></span>
+          <button class="btn" id="disco-left" style="padding:0;">←</button>
+          <span></span>
+          <button class="btn" id="disco-right" style="padding:0;">→</button>
+          <span></span>
+          <button class="btn" id="disco-down" style="padding:0;">↓</button>
+          <span></span>
+        </div>
+      </div>
+    `;
+
+    const area = document.getElementById('disco-area');
+    grid.forEach((cell, i) => {
+      const r = Math.floor(i/COLS), c = i % COLS;
+      const tile = document.createElement('div');
+      tile.style.position = 'absolute';
+      tile.style.left = (c*CELL)+'px';
+      tile.style.top = (r*CELL)+'px';
+      tile.style.width = CELL+'px';
+      tile.style.height = CELL+'px';
+      tile.style.cssText += cellStyle(cell);
+      tile.style.transition = 'opacity .5s ease';
+      if(phase === 'reveal' && cell.colorIdx !== target){
+        tile.style.opacity = '0.1';
+      }
+      area.appendChild(tile);
+    });
+    const playerEl = document.createElement('div');
+    playerEl.id = 'disco-player';
+    playerEl.style.position = 'absolute';
+    playerEl.style.left = px+'px';
+    playerEl.style.top = py+'px';
+    playerEl.style.width = PLAYER_SIZE+'px';
+    playerEl.style.height = PLAYER_SIZE+'px';
+    playerEl.style.backgroundImage = `url(${ASSETS.discoCharacter})`;
+    playerEl.style.backgroundSize = 'contain';
+    playerEl.style.backgroundRepeat = 'no-repeat';
+    playerEl.style.backgroundPosition = 'center';
+    playerEl.style.imageRendering = 'pixelated';
+    playerEl.style.filter = 'drop-shadow(0 0 3px #000)';
+    area.appendChild(playerEl);
+
+    bindHold('disco-up','up'); bindHold('disco-down','down');
+    bindHold('disco-left','left'); bindHold('disco-right','right');
+  }
+
+  render();
+
+  return () => {
+    document.removeEventListener('keydown', keydown);
+    document.removeEventListener('keyup', keyup);
+    cancelAnimationFrame(rafId);
+  };
+}
+
+/* ============ 10. ENIGME ============ */
+function initEnigme(el){
+  const riddles = [
+    {q:"Je n'ai pas de bouche mais je parle, pas d'oreilles mais j'entends. Que suis-je ?", a:"L'écho"},
+    {q:"Plus j'ai de gardiens, moins je suis surveillé. Que suis-je ?", a:"Un secret"},
+    {q:"On me trouve une fois dans une minute, deux fois dans un moment, mais jamais dans mille ans. Qui suis-je ?", a:"La lettre M"},
+    {q:"Je grandis quand je mange, je meurs quand je bois. Que suis-je ?", a:"Le feu"},
+    {q:"Un homme est dans une pièce fermée avec seulement une flaque d'eau. Comment est-il mort ?", a:"C'était un poisson rouge dont le bocal s'est cassé"},
+    {q:"Plus on m'enlève de matière, plus je deviens grand. Que suis-je ?", a:"Un trou"},
+    {q:"Je vais toujours au lit avec des chaussures. Qui suis-je ?", a:"Un cheval"},
+    {q:"Combien de mois ont 28 jours ?", a:"Les 12, ils en ont tous au moins 28"},
+  ];
+  let idx = rand(0, riddles.length-1);
+  let revealed = false;
+
+  function render(){
+    const r = riddles[idx];
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Une petite énigme à résoudre.</p>
+      <div class="big" style="font-size:18px; line-height:1.5;">${r.q}</div>
+      <div class="feedback ${revealed ? 'win' : 'neutral'} center">${revealed ? 'Réponse : ' + r.a : ''}</div>
+      <div class="row center" style="justify-content:center;">
+        <button class="btn" id="en-reveal">${revealed ? 'Masquer' : 'Voir la réponse'}</button>
+        <button class="btn secondary" id="en-next">Énigme suivante</button>
+      </div>
+    `;
+    document.getElementById('en-reveal').addEventListener('click', () => { revealed = !revealed; render(); });
+    document.getElementById('en-next').addEventListener('click', () => {
+      let n;
+      do { n = rand(0, riddles.length-1); } while(n === idx && riddles.length > 1);
+      idx = n; revealed = false; render();
+    });
+  }
+
+  render();
+}
+
+/* ============ 11. CLIQUE-LES-TOUTES (whack-a-mole) ============ */
+function initTaupe(el){
+  const size = 9;
+  let score = 0;
+  let timeLeft = 15;
+  let activeCell = -1;
+  let running = false;
+  let timerId = null;
+  let moleId = null;
+
+  function render(){
+    el.innerHTML = `
+      <div class="row" style="justify-content:space-between;">
+        <span class="score-line">Score : ${score}</span>
+        <span class="score-line">⏱ ${timeLeft}s</span>
+      </div>
+      <div class="grid3" id="taupe-grid" style="max-width:260px;"></div>
+      ${!running ? `<div class="center"><button class="btn" id="taupe-start">${timeLeft === 15 ? 'Démarrer' : 'Rejouer'}</button></div>` : ''}
+      ${(!running && timeLeft === 0) ? `<p class="feedback win center">Terminé ! Score final : ${score}</p>` : ''}
+    `;
+    const grid = document.getElementById('taupe-grid');
+    for(let i=0;i<size;i++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = i === activeCell ? '🐹' : '';
+      if(running) cell.addEventListener('click', () => hit(i));
+      grid.appendChild(cell);
+    }
+    if(!running){
+      document.getElementById('taupe-start').addEventListener('click', start);
+    }
+  }
+
+  function hit(i){
+    if(i === activeCell){
+      score++;
+      activeCell = -1;
+      render();
+    }
+  }
+
+  function moveMole(){
+    activeCell = rand(0, size-1);
+    render();
+  }
+
+  function start(){
+    score = 0; timeLeft = 15; running = true; activeCell = -1;
+    render();
+    moveMole();
+    moleId = setInterval(moveMole, 700);
+    timerId = setInterval(() => {
+      timeLeft--;
+      if(timeLeft <= 0){
+        timeLeft = 0;
+        running = false;
+        clearInterval(timerId);
+        clearInterval(moleId);
+        activeCell = -1;
+      }
+      render();
+    }, 1000);
+  }
+
+  render();
+  return () => { clearInterval(timerId); clearInterval(moleId); };
+}
+
+/* ============ 12. DE CHANCEUX ============ */
+function initDe(el){
+  const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+  let streak = 0, best = 0, rolling = false, result = null;
+
+  function render(msg, cls){
+    el.innerHTML = `
+      <div class="big" id="de-face" style="font-size:70px;">${rolling ? '🎲' : (result ? faces[result-1] : '🎲')}</div>
+      <p class="center" style="color:var(--ink-soft)">Parie sur le résultat du dé :</p>
+      <div class="row center" style="justify-content:center; max-width:340px; margin:0 auto;">
+        ${[1,2,3,4,5,6].map(n => `<button class="btn" data-n="${n}" style="padding:8px 14px;" ${rolling ? 'disabled' : ''}>${n}</button>`).join('')}
+      </div>
+      <div class="feedback ${cls || 'neutral'} center">${msg || 'Choisis un chiffre de 1 à 6.'}</div>
+      <div class="score-line center">Série actuelle : ${streak} · Meilleure série : ${best}</div>
+    `;
+    el.querySelectorAll('[data-n]').forEach(btn => {
+      btn.addEventListener('click', () => rollDice(parseInt(btn.dataset.n,10)));
+    });
+  }
+
+  function rollDice(guess){
+    if(rolling) return;
+    rolling = true;
+    render();
+    let ticks = 0;
+    const interval = setInterval(() => {
+      document.getElementById('de-face').textContent = faces[rand(0,5)];
+      ticks++;
+      if(ticks >= 10){
+        clearInterval(interval);
+        result = rand(1,6);
+        rolling = false;
+        if(result === guess){
+          streak++; if(streak>best) best = streak;
+          render(`Le dé affiche ${result} — gagné !`, 'win');
+        } else {
+          streak = 0;
+          render(`Le dé affiche ${result} — raté, série remise à zéro.`, 'lose');
+        }
+      }
+    }, 90);
+  }
+
+  render();
+}
+
+/* ============ 13. TAQUIN (15-puzzle) ============ */
+function initTaquin(el){
+  const SIZE = 4;
+  let tiles, moves, won, blankIdx;
+
+  function solvedArr(){
+    const a = [];
+    for(let i=1;i<SIZE*SIZE;i++) a.push(i);
+    a.push(0);
+    return a;
+  }
+
+  function neighborsOf(idx){
+    const r = Math.floor(idx/SIZE), c = idx % SIZE;
+    const list = [];
+    if(r>0) list.push(idx-SIZE);
+    if(r<SIZE-1) list.push(idx+SIZE);
+    if(c>0) list.push(idx-1);
+    if(c<SIZE-1) list.push(idx+1);
+    return list;
+  }
+
+  function scramble(){
+    tiles = solvedArr();
+    blankIdx = tiles.indexOf(0);
+    let lastIdx = -1;
+    for(let i=0;i<180;i++){
+      const opts = neighborsOf(blankIdx).filter(n => n !== lastIdx);
+      const pick_ = opts[rand(0, opts.length-1)];
+      [tiles[blankIdx], tiles[pick_]] = [tiles[pick_], tiles[blankIdx]];
+      lastIdx = blankIdx;
+      blankIdx = pick_;
+    }
+  }
+
+  function setup(){ scramble(); moves = 0; won = false; render(); }
+
+  function isSolved(){
+    const s = solvedArr();
+    return tiles.every((v,i) => v === s[i]);
+  }
+
+  function render(){
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Fais glisser les tuiles pour remettre les nombres dans l'ordre.</p>
+      <div id="tq-grid" style="display:grid; grid-template-columns:repeat(${SIZE},1fr); gap:5px; max-width:260px; margin:16px auto;"></div>
+      <div class="score-line center">Coups : ${moves}</div>
+      ${won ? `<p class="feedback win center">Résolu en ${moves} coups !</p><div class="center"><button class="btn secondary" id="tq-again">Nouveau puzzle</button></div>` : `<div class="center"><button class="btn" id="tq-reset">Nouveau puzzle</button></div>`}
+    `;
+    const grid = document.getElementById('tq-grid');
+    tiles.forEach((v, i) => {
+      const cell = document.createElement('div');
+      cell.style.aspectRatio = '1';
+      cell.style.display = 'flex';
+      cell.style.alignItems = 'center';
+      cell.style.justifyContent = 'center';
+      cell.style.fontWeight = 'bold';
+      cell.style.fontSize = '20px';
+      if(v === 0){
+        cell.style.background = 'transparent';
+      } else {
+        cell.style.background = 'linear-gradient(180deg, var(--panel-light), var(--panel))';
+        cell.style.border = '2px outset var(--panel-light)';
+        cell.style.color = 'var(--navy)';
+        cell.style.cursor = won ? 'default' : 'pointer';
+        cell.textContent = v;
+        if(!won){
+          cell.addEventListener('click', () => onClick(i));
+        }
+      }
+      grid.appendChild(cell);
+    });
+    const btn = document.getElementById('tq-reset') || document.getElementById('tq-again');
+    if(btn) btn.addEventListener('click', setup);
+  }
+
+  function onClick(i){
+    if(won) return;
+    if(neighborsOf(blankIdx).includes(i)){
+      [tiles[blankIdx], tiles[i]] = [tiles[i], tiles[blankIdx]];
+      blankIdx = i;
+      moves++;
+      if(isSolved()) won = true;
+      render();
+    }
+  }
+
+  setup();
+}
+
+/* ============ 14. RELIE-COULEURS (façon Flow) ============ */
+function initFlow(el){
+  const COLS = 4, ROWS = 4;
+  const COLORS = {
+    r:{hex:'#e05252', name:'Rouge'},
+    b:{hex:'#4d78d9', name:'Bleu'},
+    g:{hex:'#3f9e5f', name:'Vert'},
+  };
+  // Each preset's dots are the two ends of a contiguous chunk of a full
+  // boustrophedon sweep of the grid, so a full-coverage solution always exists
+  // and is short enough to find by experimenting.
+  const PRESETS = [
+    { r:[0,6], b:[5,10], g:[11,12] },
+    { r:[0,9], b:[5,10], g:[14,3] },
+  ];
+  const TOTAL_CELLS = COLS * ROWS;
+
+  let presetIdx = 0;
+  let dots; // {color: [idxA, idxB]}
+  let paths; // {color: [indices...]}
+  let occupied; // array length 25 -> color key or null
+  let dragging = false, activeColor = null, won = false;
+
+  function idxToRC(i){ return [Math.floor(i/COLS), i % COLS]; }
+  function adjacent(a,b){
+    const [r1,c1] = idxToRC(a), [r2,c2] = idxToRC(b);
+    return (Math.abs(r1-r2) + Math.abs(c1-c2)) === 1;
+  }
+  function dotOwnerOf(i){
+    return Object.keys(dots).find(k => dots[k][0] === i || dots[k][1] === i) || null;
+  }
+
+  function setup(){
+    dots = PRESETS[presetIdx];
+    presetIdx = (presetIdx + 1) % PRESETS.length;
+    paths = {}; occupied = Array(TOTAL_CELLS).fill(null);
+    Object.keys(dots).forEach(k => {
+      paths[k] = [dots[k][0]];
+      occupied[dots[k][0]] = k;
+    });
+    won = false; dragging = false; activeColor = null;
+    render();
+  }
+
+  function isComplete(k){
+    const p = paths[k];
+    return p.length > 1 && p[p.length-1] === dots[k][1];
+  }
+
+  function filledCount(){ return occupied.filter(v => v !== null).length; }
+
+  function checkWin(){
+    return Object.keys(dots).every(k => isComplete(k)) && filledCount() === TOTAL_CELLS;
+  }
+
+  function cellClickStart(i){
+    const k = dotOwnerOf(i);
+    if(k){
+      // reset path to start from this endpoint
+      paths[k].forEach(idx => { if(occupied[idx] === k) occupied[idx] = null; });
+      paths[k] = [i];
+      occupied[i] = k;
+      activeColor = k;
+      dragging = true;
+      render();
+      return;
+    }
+    // pressing on an existing path cell truncates it
+    const owner = occupied[i];
+    if(owner && paths[owner].includes(i)){
+      const p = paths[owner];
+      const pos = p.indexOf(i);
+      p.slice(pos+1).forEach(idx => { occupied[idx] = null; });
+      paths[owner] = p.slice(0, pos+1);
+      activeColor = owner;
+      dragging = true;
+      render();
+    }
+  }
+
+  function cellEnter(i){
+    if(!dragging || !activeColor) return;
+    const k = activeColor;
+    const p = paths[k];
+    const last = p[p.length-1];
+    if(i === last) return;
+    if(isComplete(k)) return;
+    if(!adjacent(i, last)) return;
+    // backtrack
+    if(p.length > 1 && p[p.length-2] === i){
+      occupied[last] = null;
+      p.pop();
+      render();
+      return;
+    }
+    const isOwnDot = (i === dots[k][0] || i === dots[k][1]);
+    if(occupied[i] !== null && !isOwnDot) return; // blocked by another color's cell
+    p.push(i);
+    occupied[i] = k;
+    render();
+    if(isComplete(k) && checkWin()){
+      dragging = false; activeColor = null;
+      won = true;
+      render();
+    }
+  }
+
+  function pointerUp(){ dragging = false; activeColor = null; }
+
+  function render(){
+    const remaining = TOTAL_CELLS - filledCount();
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Relie chaque paire de points en passant par TOUTES les cases de la grille, sans croiser les tracés.</p>
+      <div id="flow-grid" style="display:grid; grid-template-columns:repeat(${COLS},1fr); gap:3px; max-width:280px; margin:14px auto; touch-action:none;"></div>
+      <div class="score-line center">${won ? '' : `Cases restantes à remplir : ${remaining}`}</div>
+      ${won ? `<p class="feedback win center">Grille complète, bien joué !</p><div class="center"><button class="btn secondary" id="flow-again">Puzzle suivant</button></div>` : `<div class="center" style="margin-top:8px;"><button class="btn" id="flow-reset">Recommencer</button></div>`}
+    `;
+    const grid = document.getElementById('flow-grid');
+    for(let i=0;i<TOTAL_CELLS;i++){
+      const cell = document.createElement('div');
+      cell.dataset.idx = i;
+      cell.style.aspectRatio = '1';
+      cell.style.background = 'var(--panel-light)';
+      cell.style.border = '1px solid var(--panel-dark)';
+      cell.style.display = 'flex';
+      cell.style.alignItems = 'center';
+      cell.style.justifyContent = 'center';
+      const dotKey = dotOwnerOf(i);
+      const owner = occupied[i];
+      if(dotKey){
+        const dotEl = document.createElement('div');
+        dotEl.style.width = '72%';
+        dotEl.style.height = '72%';
+        dotEl.style.borderRadius = '50%';
+        dotEl.style.background = COLORS[dotKey].hex;
+        dotEl.style.border = '2px solid rgba(0,0,0,0.35)';
+        cell.appendChild(dotEl);
+      } else if(owner){
+        const segEl = document.createElement('div');
+        segEl.style.width = '60%';
+        segEl.style.height = '60%';
+        segEl.style.borderRadius = '4px';
+        segEl.style.background = COLORS[owner].hex;
+        cell.appendChild(segEl);
+      }
+      cell.addEventListener('pointerdown', (e) => { e.preventDefault(); cellClickStart(i); });
+      cell.addEventListener('pointerenter', () => cellEnter(i));
+      grid.appendChild(cell);
+    }
+    document.addEventListener('pointerup', pointerUp);
+    const btn = document.getElementById('flow-reset') || document.getElementById('flow-again');
+    if(btn) btn.addEventListener('click', setup);
+  }
+
+  setup();
+
+  return () => { document.removeEventListener('pointerup', pointerUp); };
+}
+
+/* ============ 15. TRIE-COULEURS (façon Water Sort) ============ */
+function initColorSort(el){
+  const COLORS = ['#e05252', '#4d78d9', '#3f9e5f', '#d9a52a'];
+  const CAPACITY = 4;
+  const NUM_TUBES = 6;
+
+  let tubes, selected, moves, won;
+
+  function canPour(a, b){
+    if(a === b) return false;
+    if(tubes[a].length === 0) return false;
+    if(tubes[b].length >= CAPACITY) return false;
+    const topA = tubes[a][tubes[a].length-1];
+    if(tubes[b].length === 0) return true;
+    return tubes[b][tubes[b].length-1] === topA;
+  }
+
+  function doPour(a, b){
+    const topA = tubes[a][tubes[a].length-1];
+    let count = 0;
+    for(let i=tubes[a].length-1;i>=0;i--){
+      if(tubes[a][i] === topA) count++; else break;
+    }
+    const space = CAPACITY - tubes[b].length;
+    const moveCount = Math.min(count, space);
+    for(let i=0;i<moveCount;i++){
+      tubes[b].push(tubes[a].pop());
+    }
+  }
+
+  function randomDeal(){
+    let segments = [];
+    COLORS.forEach(c => { for(let i=0;i<CAPACITY;i++) segments.push(c); });
+    for(let i=segments.length-1;i>0;i--){ const j=rand(0,i); [segments[i],segments[j]]=[segments[j],segments[i]]; }
+    const t = [];
+    for(let i=0;i<COLORS.length;i++){ t.push(segments.slice(i*CAPACITY, (i+1)*CAPACITY)); }
+    while(t.length < NUM_TUBES) t.push([]);
+    return t;
+  }
+
+  function solvedCheck(t){
+    return t.every(tube => tube.length === 0 || (tube.length === CAPACITY && tube.every(c => c === tube[0])));
+  }
+
+  function isSolvable(startTubes){
+    const key = (t) => t.map(tube => tube.join(',')).join('|');
+    const visited = new Set([key(startTubes)]);
+    const stack = [startTubes.map(t => t.slice())];
+    let nodes = 0;
+    const MAX_NODES = 12000;
+    while(stack.length && nodes < MAX_NODES){
+      nodes++;
+      const cur = stack.pop();
+      if(solvedCheck(cur)) return true;
+      for(let a=0;a<cur.length;a++){
+        if(cur[a].length === 0) continue;
+        const topA = cur[a][cur[a].length-1];
+        let count = 0;
+        for(let i=cur[a].length-1;i>=0;i--){ if(cur[a][i] === topA) count++; else break; }
+        for(let b=0;b<cur.length;b++){
+          if(a === b) continue;
+          if(cur[b].length >= CAPACITY) continue;
+          if(cur[b].length > 0 && cur[b][cur[b].length-1] !== topA) continue;
+          if(cur[b].length === 0 && count === cur[a].length) continue; // pointless: whole pure tube into empty
+          const next = cur.map(t => t.slice());
+          const space = CAPACITY - next[b].length;
+          const moveCount = Math.min(count, space);
+          for(let i=0;i<moveCount;i++){ next[b].push(next[a].pop()); }
+          const k = key(next);
+          if(!visited.has(k)){ visited.add(k); stack.push(next); }
+        }
+      }
+    }
+    return false;
+  }
+
+  function scramble(){
+    let attempts = 0;
+    let candidate;
+    do{
+      candidate = randomDeal();
+      attempts++;
+    } while(attempts < 30 && (solvedCheck(candidate) || !isSolvable(candidate)));
+    tubes = candidate;
+  }
+
+  function isSolved(){
+    return solvedCheck(tubes);
+  }
+
+  function setup(){
+    scramble();
+    selected = null; moves = 0; won = false;
+    render();
+  }
+
+  function render(){
+    el.innerHTML = `
+      <p class="center" style="color:var(--ink-soft)">Clique une éprouvette puis une autre pour verser. Regroupe chaque couleur dans sa propre éprouvette.</p>
+      <div id="cs-tubes" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:18px auto; max-width:340px;"></div>
+      <div class="score-line center">Coups : ${moves}</div>
+      ${won ? `<p class="feedback win center">Toutes les couleurs sont triées !</p><div class="center"><button class="btn secondary" id="cs-again">Nouveau puzzle</button></div>` : `<div class="center"><button class="btn" id="cs-reset">Nouveau puzzle</button></div>`}
+    `;
+    const wrap = document.getElementById('cs-tubes');
+    tubes.forEach((tube, ti) => {
+      const tubeEl = document.createElement('div');
+      tubeEl.style.width = '40px';
+      tubeEl.style.height = '110px';
+      tubeEl.style.border = '3px solid var(--ink)';
+      tubeEl.style.borderTop = 'none';
+      tubeEl.style.borderRadius = '0 0 8px 8px';
+      tubeEl.style.background = 'var(--panel-light)';
+      tubeEl.style.display = 'flex';
+      tubeEl.style.flexDirection = 'column-reverse';
+      tubeEl.style.cursor = won ? 'default' : 'pointer';
+      tubeEl.style.outline = (selected === ti) ? '3px solid var(--accent)' : 'none';
+      tubeEl.style.outlineOffset = '2px';
+      for(let s=0;s<CAPACITY;s++){
+        const seg = document.createElement('div');
+        seg.style.height = '25%';
+        seg.style.width = '100%';
+        if(tube[s]){
+          seg.style.background = tube[s];
+          seg.style.borderTop = '1px solid rgba(0,0,0,0.15)';
+        }
+        tubeEl.appendChild(seg);
+      }
+      if(!won){
+        tubeEl.addEventListener('click', () => onTubeClick(ti));
+      }
+      wrap.appendChild(tubeEl);
+    });
+    const btn = document.getElementById('cs-reset') || document.getElementById('cs-again');
+    if(btn) btn.addEventListener('click', setup);
+  }
+
+  function onTubeClick(ti){
+    if(won) return;
+    if(selected === null){
+      if(tubes[ti].length > 0) selected = ti;
+    } else if(selected === ti){
+      selected = null;
+    } else {
+      if(canPour(selected, ti)){
+        doPour(selected, ti);
+        moves++;
+        selected = null;
+        if(isSolved()) won = true;
+      } else {
+        selected = tubes[ti].length > 0 ? ti : null;
+      }
+    }
+    render();
+  }
+
+  setup();
+}
+
+</script>
+</body>
+</html>
